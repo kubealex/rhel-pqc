@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Post-Quantum Cryptography on RHEL 10</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4 L56 14 V32 C56 46 45 56 32 60 C19 56 8 46 8 32 V14 Z' fill='%23393f44'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23cc0000'/%3E%3Cellipse cx='32' cy='32' rx='16' ry='6' fill='none' stroke='%2300e676' stroke-width='2.5'/%3E%3Cellipse cx='32' cy='32' rx='16' ry='6' fill='none' stroke='%2300e676' stroke-width='2.5' transform='rotate(60 32 32)'/%3E%3Cellipse cx='32' cy='32' rx='16' ry='6' fill='none' stroke='%2300e676' stroke-width='2.5' transform='rotate(120 32 32)'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;700;900&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --rh-red: #cc0000;
+      --rh-red-dark: #a30000;
+      --rh-black: #151515;
+      --rh-gray-900: #1a1a1a;
+      --rh-gray-700: #3c3f42;
+      --rh-gray-400: #6a6e73;
+      --rh-gray-200: #d2d2d2;
+      --rh-gray-100: #f0f0f0;
+      --rh-white: #ffffff;
+      --pq-green: #3e8635;
+      --pq-green-light: #73d16b;
+    }
+
+    body {
+      font-family: 'Red Hat Display', sans-serif;
+      color: var(--rh-gray-700);
+      background: var(--rh-white);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--rh-red); text-decoration: none; }
+    a:hover { color: var(--rh-red-dark); text-decoration: underline; }
+    code, pre { font-family: 'Red Hat Mono', monospace; }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 0 1.5rem; }
+
+    /* ── Disclaimer ── */
+    .disclaimer {
+      background: #fff3cd;
+      border-bottom: 2px solid #ffc107;
+      padding: 0.85rem 1rem;
+      font-size: 0.85rem;
+      color: #664d03;
+      text-align: center;
+      font-weight: 500;
+      line-height: 1.5;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, var(--rh-black) 0%, var(--rh-gray-900) 100%);
+      color: var(--rh-white);
+      padding: 5rem 0 4rem;
+      text-align: center;
+    }
+    .hero h1 {
+      font-size: 2.75rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+    }
+    .hero h1 span { color: var(--rh-red); }
+    .hero p {
+      font-size: 1.15rem;
+      color: var(--rh-gray-200);
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .pills { margin-top: 2rem; display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
+    .pill {
+      font-family: 'Red Hat Mono', monospace;
+      font-size: 0.8rem;
+      padding: 0.3rem 0.85rem;
+      border: 1px solid var(--rh-gray-700);
+      border-radius: 100px;
+      color: var(--rh-gray-200);
+    }
+    .pill b { color: var(--pq-green-light); font-weight: 500; }
+
+    /* ── Sections ── */
+    .section { padding: 4rem 0; }
+    .section + .section { border-top: 1px solid var(--rh-gray-100); }
+    .section-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--rh-black);
+      margin-bottom: 0.5rem;
+    }
+    .section-subtitle {
+      color: var(--rh-gray-400);
+      margin-bottom: 2rem;
+      font-size: 1.05rem;
+    }
+
+    /* ── Cards ── */
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 720px) { .cards { grid-template-columns: 1fr; } }
+    .card {
+      border: 1px solid var(--rh-gray-200);
+      border-radius: 8px;
+      padding: 1.75rem 2rem;
+    }
+    .card .kicker {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--rh-red);
+      margin-bottom: 0.35rem;
+    }
+    .card h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--rh-black);
+      margin-bottom: 0.5rem;
+    }
+    .card p { font-size: 0.92rem; color: var(--rh-gray-400); }
+
+    /* ── Use-case overview ── */
+    .uc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    @media (max-width: 860px) { .uc-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .uc-grid { grid-template-columns: 1fr; } }
+    .uc-card {
+      display: flex; flex-direction: column;
+      border: 1px solid var(--rh-gray-200);
+      border-radius: 8px;
+      padding: 1.25rem 1.35rem;
+      color: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+    }
+    .uc-card:hover { text-decoration: none; border-color: var(--rh-red); box-shadow: 0 4px 14px rgba(0,0,0,0.08); transform: translateY(-2px); }
+    .uc-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
+    .uc-num {
+      width: 1.9rem; height: 1.9rem; border-radius: 50%;
+      background: var(--rh-red); color: var(--rh-white);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.9rem;
+    }
+    .uc-cat { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--rh-gray-400); }
+    .uc-card h3 { font-size: 1.02rem; font-weight: 700; color: var(--rh-black); margin-bottom: 0.35rem; }
+    .uc-card p { font-size: 0.86rem; color: var(--rh-gray-400); flex: 1; margin-bottom: 0.75rem; }
+    .uc-proves { font-size: 0.8rem; font-weight: 700; color: var(--pq-green); }
+
+    /* ── Use-case summary block ── */
+    .uc-meta {
+      display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.5rem 1rem;
+      background: var(--rh-gray-100); border-radius: 6px;
+      padding: 0.9rem 1.1rem; margin-bottom: 1rem; font-size: 0.88rem;
+    }
+    .uc-meta dt { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--rh-red); padding-top: 0.2rem; }
+    .uc-meta dd { color: var(--rh-gray-700); }
+    .step-body .uc-meta code { background: var(--rh-white); }
+    @media (max-width: 560px) { .uc-meta { grid-template-columns: 1fr; } }
+
+    /* ── Sub-steps (use case 6) ── */
+    .substep { border-top: 1px solid var(--rh-gray-200); padding-top: 1rem; margin-top: 1.25rem; }
+    .substep h4 { font-size: 0.98rem; color: var(--rh-black); margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.5rem; }
+    .substep h4 span {
+      font-size: 0.72rem; font-weight: 700; color: var(--rh-red);
+      border: 1.5px solid var(--rh-red); border-radius: 100px; padding: 0.05rem 0.5rem;
+    }
+
+    .diagram { width: 100%; max-width: 860px; margin: 0 auto 2rem; display: block; }
+
+    /* ── Accordion ── */
+    .accordion { counter-reset: step-counter; }
+    .accordion details {
+      border: 1px solid var(--rh-gray-200);
+      border-radius: 8px;
+      margin-bottom: 0.75rem;
+      overflow: hidden;
+    }
+    .accordion details { scroll-margin-top: 1rem; }
+    .accordion details[open] { border-color: var(--rh-red); }
+    .accordion summary {
+      padding: 1rem 1.25rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--rh-black);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      user-select: none;
+    }
+    .accordion summary::-webkit-details-marker { display: none; }
+    .accordion summary::before {
+      content: '';
+      display: inline-block;
+      width: 0; height: 0;
+      border-left: 6px solid var(--rh-red);
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+      transition: transform 0.15s;
+      flex-shrink: 0;
+    }
+    .accordion details[open] summary::before { transform: rotate(90deg); }
+    .accordion summary .script {
+      font-family: 'Red Hat Mono', monospace;
+      font-weight: 400;
+      font-size: 0.78rem;
+      color: var(--rh-gray-400);
+    }
+    .accordion details.numbered > summary::after {
+      counter-increment: step-counter;
+      content: "Use case " counter(step-counter);
+      margin-left: auto;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--rh-white);
+      background: var(--rh-red);
+      padding: 0.15rem 0.6rem;
+      border-radius: 100px;
+      white-space: nowrap;
+    }
+
+    .step-body {
+      padding: 0 1.25rem 1.25rem;
+      font-size: 0.9rem;
+      color: var(--rh-gray-700);
+    }
+    .step-body p { margin-bottom: 0.75rem; }
+    .step-body code, .note code, td code, .card code {
+      background: var(--rh-gray-100);
+      padding: 0.1rem 0.35rem;
+      border-radius: 3px;
+      font-size: 0.82rem;
+    }
+    .label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--rh-gray-400);
+      margin: 0.9rem 0 0.3rem;
+    }
+    .cmd, .out {
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      margin-bottom: 0.5rem;
+    }
+    .cmd { background: var(--rh-black); color: #e0e0e0; }
+    .cmd span { color: #8fb8de; font-style: italic; }
+    .out { background: #f6f7f8; color: var(--rh-gray-700); border-left: 3px solid var(--rh-gray-200); }
+    .out .pq { color: var(--pq-green); font-weight: 700; }
+    .out .bad { color: var(--rh-red); font-weight: 700; }
+    .out .script { color: #8a8d90; font-weight: 400; font-family: inherit; font-size: inherit; }
+    .takeaway {
+      display: flex; gap: 0.6rem; align-items: flex-start;
+      background: #f3faf2;
+      border-left: 3px solid var(--pq-green);
+      padding: 0.65rem 1rem;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.9rem;
+      margin-top: 0.9rem;
+    }
+    .takeaway::before { content: '\2713'; color: var(--pq-green); font-weight: 900; }
+    .takeaway strong { color: var(--rh-black); }
+
+    /* ── Prerequisites ── */
+    .prereq-table td:first-child { font-weight: 700; color: var(--rh-black); white-space: nowrap; }
+    .prereq-table td:last-child { white-space: nowrap; color: var(--rh-gray-400); font-size: 0.82rem; }
+    .tag { display: inline-block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+           padding: 0.05rem 0.45rem; border-radius: 100px; margin-left: 0.35rem; vertical-align: middle; }
+    .tag.req { background: #fdf0f0; color: var(--rh-red); }
+    .tag.opt { background: var(--rh-gray-100); color: var(--rh-gray-400); }
+
+    /* ── Key takeaways ── */
+    .tk-list { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 720px) { .tk-list { grid-template-columns: 1fr; } }
+    .tk-list li { border: 1px solid var(--rh-gray-200); border-left: 4px solid var(--pq-green); border-radius: 6px; padding: 1rem 1.2rem; font-size: 0.92rem; }
+    .tk-list li strong { display: block; color: var(--rh-black); font-size: 1rem; margin-bottom: 0.2rem; }
+    .tk-list li em { display: block; margin-top: 0.4rem; font-style: normal; font-size: 0.78rem; color: var(--rh-gray-400); }
+    .tk-list code { background: var(--rh-gray-100); padding: 0.1rem 0.35rem; border-radius: 3px; font-size: 0.82rem; white-space: nowrap; }
+
+    .note {
+      background: #e8f4fd;
+      border-left: 3px solid #0066cc;
+      padding: 0.75rem 1rem;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.88rem;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ── Tables ── */
+    .shared-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin-top: 1rem;
+    }
+    .shared-table th {
+      text-align: left;
+      font-weight: 700;
+      color: var(--rh-black);
+      padding: 0.65rem 1rem;
+      border-bottom: 2px solid var(--rh-gray-200);
+    }
+    .shared-table td {
+      padding: 0.65rem 1rem;
+      border-bottom: 1px solid var(--rh-gray-100);
+    }
+    .shared-table td.num, .shared-table th.num { text-align: right; font-family: 'Red Hat Mono', monospace; }
+    .shared-table tr.pqrow td:first-child { color: var(--pq-green); font-weight: 700; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    @media (max-width: 820px) { .two-col { grid-template-columns: 1fr; } }
+    .two-col h3 { font-size: 1.05rem; color: var(--rh-black); }
+
+    /* ── Phases ── */
+    .phase-strip-title { font-size: 1.05rem; color: var(--rh-black); margin: 2.5rem 0 1rem; }
+    .phase-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; counter-reset: none; }
+    @media (max-width: 860px) { .phase-strip { grid-template-columns: 1fr 1fr; } }
+    .phase { position: relative; display: flex; flex-direction: column; border: 1px solid var(--rh-gray-200); border-top: 4px solid var(--rh-red);
+             border-radius: 6px; padding: 0.9rem 1rem; color: inherit; transition: box-shadow 0.15s, transform 0.15s; }
+    .phase:hover { text-decoration: none; box-shadow: 0 4px 14px rgba(0,0,0,0.08); transform: translateY(-2px); }
+    .phase-n { font-size: 0.7rem; font-weight: 700; color: var(--rh-red); text-transform: uppercase; letter-spacing: 0.08em; }
+    .phase-n::before { content: 'Phase '; }
+    .phase strong { color: var(--rh-black); font-size: 1.05rem; }
+    .phase p { font-size: 0.82rem; color: var(--rh-gray-400); flex: 1; margin: 0.3rem 0 0.5rem; }
+    .phase em { font-style: normal; font-size: 0.75rem; font-weight: 700; color: var(--pq-green); }
+    .phase-h { display: flex; align-items: baseline; gap: 0.6rem; font-size: 1.15rem; color: var(--rh-black); margin: 2rem 0 0.75rem; }
+    .phase-h:first-child { margin-top: 0; }
+    .phase-h span { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--rh-white);
+                    background: var(--rh-red); border-radius: 100px; padding: 0.1rem 0.6rem; }
+    .phase-h em { font-style: normal; font-weight: 400; font-size: 0.9rem; color: var(--rh-gray-400); }
+    .uc-meta dt + dd + dt + dd { color: var(--rh-black); font-weight: 500; }
+    .benefits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    @media (max-width: 860px) { .benefits { grid-template-columns: 1fr; } }
+    .benefit { display: flex; flex-direction: column; border: 1px solid var(--rh-gray-200); border-left: 4px solid var(--pq-green); border-radius: 6px; padding: 1rem 1.2rem; }
+    .benefit h3 { font-size: 1rem; color: var(--rh-black); margin-bottom: 0.3rem; }
+    .benefit p { font-size: 0.88rem; color: var(--rh-gray-400); flex: 1; margin-bottom: 0.6rem; }
+    .benefit-ucs { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .benefit-ucs a { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--rh-red); color: #fff; font-size: 0.75rem; font-weight: 700;
+                     display: inline-flex; align-items: center; justify-content: center; }
+    .benefit-ucs a:hover { background: var(--rh-red-dark); text-decoration: none; }
+    .tk-h { font-size: 1.05rem; color: var(--rh-black); margin: 1.5rem 0 0.75rem; }
+    .tk-group:first-of-type .tk-h { margin-top: 0; }
+    .checklist { counter-reset: ck; list-style: none; display: grid; gap: 0.5rem; }
+    .checklist li { counter-increment: ck; display: flex; gap: 0.75rem; align-items: baseline; font-size: 0.92rem; }
+    .checklist li::before { content: counter(ck); flex-shrink: 0; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--rh-red); color: #fff;
+                            font-weight: 700; font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center; }
+    .checklist strong { color: var(--rh-black); }
+
+    /* ── Footer ── */
+    .footer {
+      background: var(--rh-black);
+      color: var(--rh-gray-400);
+      text-align: center;
+      padding: 2rem 0;
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="disclaimer">
+    This project is provided as-is for <strong>testing and demonstration purposes only</strong>.
+    It is not officially supported in any way. No guarantees are made regarding its functionality,
+    reliability, or suitability for any environment. The author assumes no responsibility or liability
+    for any issues, damages, or consequences arising from its use. <strong>Use at your own risk.</strong>
+  </div>
+
+  <section class="hero">
+    <div class="container">
+      <h1>Post-Quantum Cryptography on <span>RHEL 10</span></h1>
+      <p>A hands-on migration playbook for quantum-safe cryptography on RHEL 10: find what is exposed, protect it, and enforce policy across the fleet. For security leaders and the teams that do the work. Uses only what ships with the OS.</p>
+      <div class="pills">
+        <span class="pill">RHEL <b>10.3</b></span>
+        <span class="pill">OpenSSL <b>3.5.9</b></span>
+        <span class="pill">OpenSSH <b>9.9p1</b></span>
+        <span class="pill">FIPS <b>203</b> &middot; <b>204</b> &middot; <b>205</b></span>
+        <span class="pill">UBI <b>10</b> containers</span>
+        <span class="pill">Ansible <b>System Roles</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ Executive summary ═══════ -->
+  <section class="section" id="summary">
+    <div class="container">
+      <h2 class="section-title">Why, What and How</h2>
+      <p class="section-subtitle">The risk, the answer RHEL ships today, and a path to get there.</p>
+      <div class="cards">
+        <div class="card">
+          <div class="kicker">Why &middot; The threat</div>
+          <h3>Harvest now, decrypt later</h3>
+          <p>Encrypted traffic recorded today can be decrypted once a large quantum computer exists. Anything that must stay confidential for years is already at risk, so <strong>key exchange</strong> is migrated first.</p>
+        </div>
+        <div class="card">
+          <div class="kicker">Why &middot; The deadline</div>
+          <h3>Standards are final, timelines are set</h3>
+          <p>NIST published <strong>ML-KEM</strong>, <strong>ML-DSA</strong> and <strong>SLH-DSA</strong> (FIPS 203/204/205) in August 2024. CNSA 2.0 and the EU PQC roadmap expect the transition to start now and high-risk systems to be done around 2030. Check the current guidance for your sector.</p>
+        </div>
+        <div class="card">
+          <div class="kicker">What &middot; Hybrid key exchange</div>
+          <h3>Hybrid by default, no flag day</h3>
+          <p><code>X25519MLKEM768</code> combines classical and post-quantum algorithms, so the connection is safe as long as either one holds. Peers without PQ support fall back to classical, so nothing breaks while you migrate.</p>
+        </div>
+        <div class="card">
+          <div class="kicker">What &middot; One policy everywhere</div>
+          <h3>One policy, every library, every host</h3>
+          <p><strong>crypto-policies</strong> switches OpenSSL, GnuTLS, NSS and OpenSSH at once, and <strong>RHEL System Roles</strong> apply it across the fleet. Applications and containers get it without code changes.</p>
+        </div>
+      </div>
+
+      <h3 class="phase-strip-title">How &middot; A five-phase migration, with the use cases that demonstrate each step</h3>
+      <div class="phase-strip">
+        <a class="phase" href="#uc1"><span class="phase-n">1</span><strong>Discover</strong><p>Where are we exposed? Endpoint and client inventory, with a metric to report.</p><em>Use cases 1&ndash;3</em></a>
+        <a class="phase" href="#uc4"><span class="phase-n">2</span><strong>Protect</strong><p>Hybrid PQ on TLS, SSH and containers. Legacy apps behind a PQ front door.</p><em>Use cases 4&ndash;7</em></a>
+        <a class="phase" href="#uc8"><span class="phase-n">3</span><strong>Enforce</strong><p>PQ-only as policy, rolled out with Ansible by risk tier. Reversible.</p><em>Use case 8</em></a>
+        <a class="phase" href="#uc9"><span class="phase-n">4</span><strong>Trust</strong><p>Post-quantum certificates and code signing, tested with existing tools.</p><em>Use cases 9&ndash;10</em></a>
+        <a class="phase" href="#uc11"><span class="phase-n">5</span><strong>Operate</strong><p>Network and capacity impact measured before enforcement.</p><em>Use cases 11&ndash;12</em></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ Prerequisites ═══════ -->
+  <section class="section" id="prereqs">
+    <div class="container">
+      <h2 class="section-title">Prerequisites</h2>
+      <p class="section-subtitle">One RHEL host. Everything comes from RHEL repositories, except one optional EPEL collection for the simulated fleet.</p>
+      <table class="shared-table prereq-table">
+        <thead><tr><th>What</th><th>Details</th><th>Used by</th></tr></thead>
+        <tbody>
+          <tr><td>RHEL 10.1 or later <span class="tag req">required</span></td><td>Tested on 10.3 (OpenSSL 3.5.9, OpenSSH 9.9p1), non-FIPS mode. VM or bare metal.</td><td>all</td></tr>
+          <tr><td>sudo access <span class="tag req">required</span></td><td>To install packages and start sshd. Use case 11 runs as root.</td><td>all</td></tr>
+          <tr><td>Base packages <span class="tag req">required</span></td><td><code>openssl</code> <code>openssh-clients</code> <code>curl</code> <code>vim-common</code> (provides <code>xxd</code>) <code>python3</code></td><td>all</td></tr>
+          <tr><td>Running sshd <span class="tag req">required</span></td><td><code>openssh-server</code> on the demo host, or point <code>SSH_TARGET</code> at another RHEL 10 host</td><td>5</td></tr>
+          <tr><td>Podman + registry access <span class="tag req">required</span></td><td>Pulls <code>ubi10/nginx-126</code> and <code>ubi10/ubi</code> from <code>registry.access.redhat.com</code> (no login needed). Runs rootless.</td><td>2, 3, 6&ndash;8</td></tr>
+          <tr><td>Free ports <span class="tag req">required</span></td><td><code>4433</code> (test TLS server), <code>10443</code> (app), <code>11443</code> (front door), <code>4501&ndash;4503</code> (simulated fleet)</td><td>2&ndash;4, 6&ndash;8, 11</td></tr>
+          <tr><td>Ansible <span class="tag req">required</span></td><td><code>ansible-core</code> <code>rhel-system-roles</code> (AppStream). The simulated fleet also needs <code>ansible-collection-containers-podman</code> from EPEL; real servers use SSH and don't need it.</td><td>8</td></tr>
+          <tr><td>GnuTLS tools <span class="tag opt">optional</span></td><td><code>gnutls-utils</code> adds the GnuTLS line to the inventory</td><td>1</td></tr>
+          <tr><td>Capture tools <span class="tag opt">optional</span></td><td><code>tcpdump</code> <code>wireshark-cli</code></td><td>11</td></tr>
+          <tr><td>Audience access <span class="tag opt">optional</span></td><td>Attendees' devices can reach <code>&lt;host&gt;:10443</code> (open it with <code>firewall-cmd</code>) and use a recent browser</td><td>6</td></tr>
+        </tbody>
+      </table>
+      <div class="label" style="margin-top:1.5rem">Install and check</div>
+      <div class="cmd"><pre><span># required packages</span>
+sudo dnf install -y openssl openssh-clients openssh-server curl vim-common python3 podman \
+                    ansible-core rhel-system-roles
+sudo systemctl enable --now sshd
+
+<span># simulated fleet for use case 8 (EPEL)</span>
+sudo dnf install -y ansible-collection-containers-podman
+
+<span># optional extras (GnuTLS inventory, packet capture)</span>
+sudo dnf install -y gnutls-utils tcpdump wireshark-cli
+
+<span># sanity check: expect OpenSSL 3.5+ and the DEFAULT policy</span>
+openssl version
+update-crypto-policies --show</pre></div>
+    </div>
+  </section>
+
+  <!-- ═══════ Quick start ═══════ -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">Quick Start</h2>
+      <p class="section-subtitle">Run the whole demo in order, or any script on its own.</p>
+      <div class="cmd"><pre><span># the full demo, pausing between steps (press Enter)</span>
+./run-all.sh
+
+<span># rehearsal run with no pauses</span>
+DEMO_AUTO=1 ./run-all.sh
+
+<span># packet-level view (needs root, not part of run-all.sh)</span>
+sudo -E ./11-wire-capture.sh</pre></div>
+      <table class="shared-table">
+        <thead><tr><th>Variable</th><th>Default</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>DEMO_AUTO</code></td><td><code>0</code></td><td><code>1</code> skips the "press Enter" pauses</td></tr>
+          <tr><td><code>WORKDIR</code></td><td><code>/tmp/pqc-demo</code></td><td>Keys, certificates and captures</td></tr>
+          <tr><td><code>TLS_PORT</code></td><td><code>4433</code></td><td>Test TLS server port (script stops if the port is in use)</td></tr>
+          <tr><td><code>APP_PORT</code></td><td><code>10443</code></td><td>Host port for the containerized app</td></tr>
+          <tr><td><code>SSH_TARGET</code></td><td><code>localhost</code></td><td>SSH server for the key-exchange demo</td></tr>
+          <tr><td><code>FRONT_PORT</code></td><td><code>11443</code></td><td>Host port for the PQ front door</td></tr>
+          <tr><td><code>TARGETS</code></td><td><code>scan-targets.txt</code></td><td>Endpoint list for the scanner</td></tr>
+          <tr><td><code>SPEED_SECS</code></td><td><code>2</code></td><td>Seconds per <code>openssl speed</code> benchmark</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════ Use cases overview ═══════ -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">The 13 Use Cases at a Glance</h2>
+      <p class="section-subtitle">Each one is a standalone script, in migration order: discover, protect, enforce, trust, operate. Click a card for the details.</p>
+      <div class="uc-grid">
+        <a class="uc-card" href="#uc1">
+          <div class="uc-top"><span class="uc-num">1</span><span class="uc-cat">Discover</span></div>
+          <h3>PQC inventory</h3>
+          <p>Lists the PQC algorithms and policies already active on a fresh RHEL 10 system.</p>
+          <div class="uc-proves">&#10003; PQC is on by default</div>
+        </a>
+        <a class="uc-card" href="#uc2">
+          <div class="uc-top"><span class="uc-num">2</span><span class="uc-cat">Discover</span></div>
+          <h3>Endpoint scan</h3>
+          <p>Classifies TLS and SSH endpoints as PQ enforced, PQ ready or classical, with a CSV report.</p>
+          <div class="uc-proves">&#10003; Know what is still exposed</div>
+        </a>
+        <a class="uc-card" href="#uc3">
+          <div class="uc-top"><span class="uc-num">3</span><span class="uc-cat">Discover</span></div>
+          <h3>Client telemetry</h3>
+          <p>Logs the key exchange of every request and turns it into a quantum-safe percentage.</p>
+          <div class="uc-proves">&#10003; A KPI you can report</div>
+        </a>
+        <a class="uc-card" href="#uc4">
+          <div class="uc-top"><span class="uc-num">4</span><span class="uc-cat">Protect</span></div>
+          <h3>TLS 1.3 hybrid</h3>
+          <p>Serves TLS with hybrid key exchange and an ML-DSA certificate, then tests legacy and PQ-only clients.</p>
+          <div class="uc-proves">&#10003; Quantum-safe traffic, no flag day</div>
+        </a>
+        <a class="uc-card" href="#uc5">
+          <div class="uc-top"><span class="uc-num">5</span><span class="uc-cat">Protect</span></div>
+          <h3>OpenSSH hybrid</h3>
+          <p>Shows SSH negotiating ML-KEM hybrid key exchange by default.</p>
+          <div class="uc-proves">&#10003; Admin access is already protected</div>
+        </a>
+        <a class="uc-card" href="#uc6">
+          <div class="uc-top"><span class="uc-num">6</span><span class="uc-cat">Protect</span></div>
+          <h3>Containerized app</h3>
+          <p>A web app on UBI 10 that shows each visitor whether their connection is quantum-safe.</p>
+          <div class="uc-proves">&#10003; Containers inherit PQC, no code</div>
+        </a>
+        <a class="uc-card" href="#uc7">
+          <div class="uc-top"><span class="uc-num">7</span><span class="uc-cat">Protect</span></div>
+          <h3>PQ front door</h3>
+          <p>Puts a legacy TLS 1.2 app behind a reverse proxy that accepts only hybrid ML-KEM.</p>
+          <div class="uc-proves">&#10003; Legacy apps protected, unchanged</div>
+        </a>
+        <a class="uc-card" href="#uc8">
+          <div class="uc-top"><span class="uc-num">8</span><span class="uc-cat">Enforce</span></div>
+          <h3>Fleet policy with Ansible</h3>
+          <p>Rolls out a PQ-only crypto subpolicy to a server group with a RHEL System Role, then rolls back.</p>
+          <div class="uc-proves">&#10003; Enforcement as code, reversible</div>
+        </a>
+        <a class="uc-card" href="#uc9">
+          <div class="uc-top"><span class="uc-num">9</span><span class="uc-cat">Trust</span></div>
+          <h3>Post-quantum PKI</h3>
+          <p>Builds an ML-DSA certificate authority and issues a TLS server certificate.</p>
+          <div class="uc-proves">&#10003; Existing PKI tools just work</div>
+        </a>
+        <a class="uc-card" href="#uc10">
+          <div class="uc-top"><span class="uc-num">10</span><span class="uc-cat">Trust</span></div>
+          <h3>Post-quantum signatures</h3>
+          <p>Signs a file with ML-DSA, catches tampering, compares sizes with RSA and ECDSA.</p>
+          <div class="uc-proves">&#10003; PQ signatures for the supply chain</div>
+        </a>
+        <a class="uc-card" href="#uc11">
+          <div class="uc-top"><span class="uc-num">11</span><span class="uc-cat">Operate</span></div>
+          <h3>On the wire</h3>
+          <p>Captures handshakes to compare a hybrid and a classical ClientHello on the network.</p>
+          <div class="uc-proves">&#10003; What changes for network gear</div>
+        </a>
+        <a class="uc-card" href="#uc12">
+          <div class="uc-top"><span class="uc-num">12</span><span class="uc-cat">Operate</span></div>
+          <h3>Performance</h3>
+          <p>Benchmarks PQ algorithms against RSA, ECDSA and X25519.</p>
+          <div class="uc-proves">&#10003; PQC is fast enough</div>
+        </a>
+        <a class="uc-card" href="#uc13">
+          <div class="uc-top"><span class="uc-num">13</span><span class="uc-cat">Under the hood</span></div>
+          <h3>ML-KEM key exchange</h3>
+          <p>Two parties agree on a shared secret with ML-KEM, the replacement for RSA/ECDH.</p>
+          <div class="uc-proves">&#10003; The core building block works</div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ Use cases detail ═══════ -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">Use Cases in Detail</h2>
+      <p class="section-subtitle">For each one: what it shows, the commands step by step, real output from a RHEL 10.3 lab run, and the takeaway.</p>
+      <div class="accordion">
+          <h3 class="phase-h"><span>Phase 1</span>Discover<em>Where are we exposed?</em></h3>
+          <details class="numbered" id="uc1">
+            <summary>PQC inventory of the system <span class="script">01-inventory.sh</span></summary>
+            <div class="step-body">
+              <dl class="uc-meta">
+                <dt>Shows</dt><dd>Which post-quantum algorithms a fresh RHEL 10 install already has enabled, and where that is configured.</dd>
+                <dt>Why it matters</dt><dd>PQC is already switched on across the OS. The work is finding and fixing exceptions, not deploying something new.</dd>
+                <dt>Run</dt><dd><code>./01-inventory.sh</code></dd>
+              </dl>
+<div class="label">Commands</div>
+              <div class="cmd"><pre><span># 1. PQ algorithms in OpenSSL: ML-KEM (FIPS 203), ML-DSA (FIPS 204), SLH-DSA (FIPS 205)</span>
+openssl list -kem-algorithms       | grep -i ml-kem
+openssl list -signature-algorithms | grep -iE 'ml-dsa|slh-dsa'
+
+<span># 2. The system-wide crypto policy and what it turns on</span>
+update-crypto-policies --show
+grep Groups        /etc/crypto-policies/back-ends/opensslcnf.config   <span># TLS</span>
+grep KexAlgorithms /etc/crypto-policies/back-ends/openssh.config      <span># SSH</span></pre></div>
+              <div class="label">Output</div>
+              <div class="out"><pre><span class="script"># 1. algorithms</span>
+{ 2.16.840.1.101.3.4.4.2, id-alg-ml-kem-768, ML-KEM-768, MLKEM768 } @ default
+<span class="pq">X25519MLKEM768</span> @ default
+{ 2.16.840.1.101.3.4.3.18, id-ml-dsa-65, ML-DSA-65, MLDSA65 } @ default
+{ 2.16.840.1.101.3.4.3.20, id-slh-dsa-sha2-128s, SLH-DSA-SHA2-128s } @ default
+
+<span class="script"># 2. policy: hybrid PQ groups come first</span>
+DEFAULT
+Groups = *?<span class="pq">X25519MLKEM768</span>:?SecP256r1MLKEM768:?SecP384r1MLKEM1024/*?X25519:?secp256r1:...
+KexAlgorithms <span class="pq">mlkem768x25519-sha256</span>,mlkem768nistp256-sha256,...,curve25519-sha256,...</pre></div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> PQC is on out of the box. The DEFAULT policy enables it for OpenSSL, GnuTLS, NSS and OpenSSH at once, with nothing to install or configure.</div></div>
+            </div>
+          </details>
+          <details class="numbered" id="uc2">
+            <summary>Endpoint scan: which servers are still classical? <span class="script">02-endpoint-scan.sh</span></summary>
+            <div class="step-body">
+              <dl class="uc-meta">
+                <dt>Shows</dt><dd>A scan of TLS and SSH endpoints that classifies each one as <em>PQ enforced</em>, <em>PQ ready</em> or <em>classical</em>, and writes a CSV report.</dd>
+                <dt>Why it matters</dt><dd>A list of what is still exposed to harvest-now-decrypt-later, plus a number to report.</dd>
+                <dt>Run</dt><dd><code>./02-endpoint-scan.sh</code> &nbsp;(your own list: <code>TARGETS=my-hosts.txt ./02-endpoint-scan.sh</code>)</dd>
+              </dl>
+<div class="label">Commands</div>
+              <div class="cmd"><pre><span># 1. The targets: one "label  host:port" per line (ssh://host for SSH)</span>
+cat scan-targets.txt
+
+<span># 2. For each endpoint, a handshake with a default RHEL 10 client: which key exchange wins?</span>
+openssl s_client -connect web01:443 -brief &lt;/dev/null
+
+<span># 3. A second handshake offering ONLY classical groups: is classical still accepted?</span>
+openssl s_client -connect web01:443 -brief -groups X25519:secp256r1:secp384r1 &lt;/dev/null
+
+<span># SSH endpoints: the same idea with ssh -v and KexAlgorithms</span>
+ssh -v -o BatchMode=yes bastion true 2&gt;&amp;1 | grep 'kex: algorithm'</pre></div>
+              <div class="label">Output</div>
+              <div class="out"><pre>ENDPOINT             PROTOCOL  KEY EXCHANGE            CERTIFICATE               STATUS
+web01                TLSv1.3   <span class="pq">X25519MLKEM768</span>          ecdsa_secp256r1_sha256    <span class="pq">PQ ready</span>
+api01                TLSv1.3   <span class="pq">X25519MLKEM768</span>          ecdsa_secp256r1_sha256    <span class="pq">PQ ready</span>
+legacy01             TLSv1.3   X25519                  ecdsa_secp256r1_sha256    <span class="bad">CLASSICAL</span>
+pqc-app              TLSv1.3   <span class="pq">X25519MLKEM768</span>          mldsa65                   <span class="pq">PQ ready</span>
+bastion              SSH       <span class="pq">mlkem768x25519-sha256</span>   host key (classical)      <span class="pq">PQ ready</span>
+www.google.com       TLSv1.3   <span class="pq">X25519MLKEM768</span>          ecdsa_secp256r1_sha256    <span class="pq">PQ ready</span>
+www.cloudflare.com   TLSv1.3   <span class="pq">X25519MLKEM768</span>          ecdsa_secp256r1_sha256    <span class="pq">PQ ready</span>
+
+<span class="pq">✔ 6 of 7 endpoints negotiate post-quantum key exchange.</span> Report: /tmp/pqc-demo/pq-scan.csv</pre></div>
+              <div class="note">web01, api01 and legacy01 are a <strong>simulated fleet</strong> of UBI 10 containers (<code>fleet/</code>). legacy01 runs the built-in <code>NO-PQ</code> subpolicy to stand in for an older server. The two public sites are real.</div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> the classical rows are your migration backlog. Note the certificate column: even PQ-ready sites still use classical certificates. That's the slower, PKI part of the migration (use case 9).</div></div>
+            </div>
+          </details>
+          <details class="numbered" id="uc3">
+            <summary>Client telemetry: which clients are still classical? <span class="script">03-client-telemetry.sh</span></summary>
+            <div class="step-body">
+              <dl class="uc-meta">
+                <dt>Shows</dt><dd>nginx logging the negotiated key exchange of every request. A mix of modern and legacy clients hits the app, and the log becomes a migration metric.</dd>
+                <dt>Why it matters</dt><dd>A trackable KPI (the share of traffic that is quantum-safe) and the names of the systems holding it back.</dd>
+                <dt>Run</dt><dd><code>./03-client-telemetry.sh</code></dd>
+              </dl>
+<div class="label">Configuration (app/nginx-pqc.conf)</div>
+              <div class="cmd"><pre><span># 1. One log format with the negotiated group ($pq_group maps nginx's codes to names)</span>
+log_format pqc_tls '$time_iso8601|$remote_addr|$pq_group|$ssl_protocol|$http_user_agent';
+
+<span># 2. Use it in the TLS server block</span>
+access_log /opt/app-root/pqc/tls-access.log pqc_tls;</pre></div>
+              <div class="label">Commands</div>
+              <div class="cmd"><pre><span># 3. Traffic: RHEL curl, a Python app, a UBI container, and two simulated legacy clients</span>
+curl -sk https://localhost:10443/
+curl -sk --curves X25519 -A "PartnerGateway/4.2" https://localhost:10443/
+
+<span># 4. Summarize the log: share of PQ requests, classical clients by user agent</span>
+podman exec pqc-app cat /opt/app-root/pqc/tls-access.log | awk -F'|' '...'</pre></div>
+              <div class="label">Output</div>
+              <div class="out"><pre><span class="script"># raw log lines</span>
+2026-12-18T10:40:26+00:00|fe80::...|<span class="pq">X25519MLKEM768</span>|TLSv1.3|curl/8.12.1
+2026-12-18T10:40:26+00:00|fe80::...|<span class="bad">X25519</span>|TLSv1.3|PartnerGateway/4.2 (simulated legacy TLS stack)
+2026-12-18T10:40:26+00:00|fe80::...|<span class="bad">prime256v1</span>|TLSv1.3|MonitoringAgent/1.9 (simulated legacy TLS stack)
+
+<span class="script"># summary</span>
+  prime256v1             1 requests
+  X25519                 2 requests
+  X25519MLKEM768         6 requests
+
+  <span class="pq">Post-quantum: 66%</span> of 9 requests   <span class="bad">Classical: 33%</span>
+
+  Classical clients to follow up:
+    <span class="bad">PartnerGateway/4.2 (simulated legacy TLS stack)</span>        2
+    <span class="bad">MonitoringAgent/1.9 (simulated legacy TLS stack)</span>       1</pre></div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> you can measure client readiness today, with one log line. Ship it to your SIEM and track the classical share down to zero before enforcing PQ-only. Apps that bundle their own TLS stack, rather than using system OpenSSL, show up here.</div></div>
+            </div>
+          </details>
+          <h3 class="phase-h"><span>Phase 2</span>Protect<em>Protect data in transit now</em></h3>
+          <details class="numbered" id="uc4">
+            <summary>TLS 1.3: hybrid key exchange + ML-DSA authentication <span class="script">04-tls.sh</span></summary>
+            <div class="step-body">
+              <dl class="uc-meta">
+                <dt>Shows</dt><dd>A TLS 1.3 server using the ML-DSA certificate, tested with a default client, a legacy client, a PQ-enforcing server, pure ML-KEM, and curl.</dd>
+                <dt>Why it matters</dt><dd>Web and API traffic is protected against harvest-now-decrypt-later today, and older clients keep working.</dd>
+                <dt>Run</dt><dd><code>./04-tls.sh</code></dd>
+              </dl>
+<div class="label">Commands</div>
+              <div class="cmd"><pre><span># 1. Server with the ML-DSA certificate, following the system policy</span>
+openssl s_server -accept 4433 -cert server.crt -key server.key -www
+
+<span># 2. Default client: gets hybrid X25519MLKEM768</span>
+openssl s_client -connect localhost:4433 -CAfile ca.crt -brief
+
+<span># 3. Legacy client offering only classical X25519: still connects</span>
+openssl s_client -connect localhost:4433 -CAfile ca.crt -brief -groups X25519
+
+<span># 4. Restart the server with PQ enforced: the legacy client is refused</span>
+openssl s_server ... -groups X25519MLKEM768:SecP256r1MLKEM768
+
+<span># 5. Pure ML-KEM (no classical part), when both sides ask for it</span>
+openssl s_server ... -groups MLKEM768
+openssl s_client ... -groups MLKEM768
+
+<span># 6. Everyday tools use it without changes</span>
+curl -v --cacert ca.crt https://localhost:4433/</pre></div>
+              <div class="label">Output</div>
+              <div class="out"><pre><span class="script"># 2. default client</span>
+Protocol version: TLSv1.3
+Peer certificate: O=PQC Demo, CN=localhost
+Signature type: <span class="pq">mldsa65</span>
+Verification: OK
+Negotiated TLS1.3 group: <span class="pq">X25519MLKEM768</span>
+
+<span class="script"># 3. legacy client: still served, with classical key exchange</span>
+Verification: OK
+Peer Temp Key: X25519, 253 bits
+
+<span class="script"># 4. enforcing server + legacy client</span>
+<span class="bad">ssl/tls alert handshake failure ... SSL alert number 40</span>
+
+<span class="script"># 5. pure post-quantum</span>
+Negotiated TLS1.3 group: <span class="pq">MLKEM768</span>
+
+<span class="script"># 6. curl</span>
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / <span class="pq">X25519MLKEM768</span> / <span class="pq">id-ml-dsa-65</span></pre></div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> hybrid PQ is the default and legacy clients still connect, so there is no flag day. When you're ready, one setting enforces PQ. Pure ML-KEM works too, but hybrid is the recommended transition mode.</div></div>
+            </div>
+          </details>
+          <details class="numbered" id="uc5">
+            <summary>OpenSSH: hybrid ML-KEM key exchange <span class="script">05-ssh.sh</span></summary>
+            <div class="step-body">
+              <dl class="uc-meta">
+                <dt>Shows</dt><dd>SSH negotiating <code>mlkem768x25519-sha256</code> by default, compared with a forced classical exchange.</dd>
+                <dt>Why it matters</dt><dd>Privileged admin access is already quantum-safe on RHEL 10.</dd>
+                <dt>Run</dt><dd><code>./05-ssh.sh</code> &nbsp;(another host: <code>SSH_TARGET=host ./05-ssh.sh</code>)</dd>
+              </dl>
+<div class="label">Commands</div>
+              <div class="cmd"><pre><span># 1. PQ key exchanges the SSH client supports</span>
+ssh -Q kex | grep mlkem
+
+<span># 2. Connect and print the negotiated key exchange</span>
+<span>#    (no login needed: key exchange happens before authentication)</span>
+ssh -v -o BatchMode=yes localhost true 2&gt;&amp;1 | grep 'kex: algorithm'
+
+<span># 3. The same, forcing a classical key exchange</span>
+ssh -v -o BatchMode=yes -o KexAlgorithms=curve25519-sha256 localhost true 2&gt;&amp;1 | grep 'kex: algorithm'</pre></div>
+              <div class="label">Output</div>
+              <div class="out"><pre><span class="script"># 1. supported</span>
+mlkem768x25519-sha256
+mlkem768nistp256-sha256
+mlkem1024nistp384-sha384
+
+debug1: kex: algorithm: <span class="pq">mlkem768x25519-sha256</span>    <span class="script"># 2. default</span>
+debug1: kex: algorithm: curve25519-sha256        <span class="script"># 3. forced classical</span></pre></div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> every admin session to a RHEL 10 host is already quantum-safe. Host and user keys are still classical, which is less urgent: breaking a signature key in the future can't decrypt sessions recorded today.</div></div>
+            </div>
+          </details>
+          <details class="numbered" id="uc6">
+            <summary>Containerized app: quantum-safe by inheritance <span class="script">06-container-app.sh &middot; app/</span></summary>
+            <div class="step-body">
+              <dl class="uc-meta">
+                <dt>Shows</dt><dd>A small nginx web app on Red Hat UBI 10 that tells each visitor which key exchange their connection used. Tested with RHEL curl, a browser, a legacy client and PQ-only mode. Attendees can check their own devices live.</dd>
+                <dt>Why it matters</dt><dd>Applications built on Red Hat images inherit quantum-safe defaults, with no developer effort.</dd>
+                <dt>Run</dt><dd><code>./06-container-app.sh</code> &nbsp;(stop with <code>podman rm -f pqc-app</code>)</dd>
+              </dl>
+              <svg class="diagram" viewBox="0 0 860 330" xmlns="http://www.w3.org/2000/svg" font-family="Red Hat Display, sans-serif" role="img" aria-label="Containerized app architecture">
+          <defs>
+            <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3e8635"/></marker>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#cc0000"/></marker>
+          </defs>
+          <!-- clients -->
+          <g font-size="14">
+            <rect x="10" y="20"  width="210" height="70" rx="8" fill="#fff" stroke="#d2d2d2" stroke-width="1.5"/>
+            <text x="25" y="48" font-weight="700" fill="#151515">RHEL 10 / UBI 10 client</text>
+            <text x="25" y="70" font-size="12" fill="#6a6e73">curl, OpenSSL, Python...</text>
+            <rect x="10" y="130" width="210" height="70" rx="8" fill="#fff" stroke="#d2d2d2" stroke-width="1.5"/>
+            <text x="25" y="158" font-weight="700" fill="#151515">Modern browser</text>
+            <text x="25" y="180" font-size="12" fill="#6a6e73">Chrome, Firefox, Edge, Safari 26</text>
+            <rect x="10" y="240" width="210" height="70" rx="8" fill="#fff" stroke="#d2d2d2" stroke-width="1.5"/>
+            <text x="25" y="268" font-weight="700" fill="#151515">Legacy client</text>
+            <text x="25" y="290" font-size="12" fill="#6a6e73">classical TLS only</text>
+          </g>
+          <!-- arrows -->
+          <g font-size="11.5" font-family="Red Hat Mono, monospace">
+            <line x1="222" y1="55"  x2="508" y2="120" stroke="#3e8635" stroke-width="2.5" marker-end="url(#ag)"/>
+            <text x="236" y="40" fill="#3e8635">X25519MLKEM768 + ML-DSA cert</text>
+            <line x1="222" y1="165" x2="508" y2="165" stroke="#3e8635" stroke-width="2.5" marker-end="url(#ag)"/>
+            <text x="250" y="157" fill="#3e8635">X25519MLKEM768 + ECDSA cert</text>
+            <line x1="222" y1="275" x2="508" y2="210" stroke="#cc0000" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+            <text x="250" y="300" fill="#cc0000">X25519: served &amp; flagged,</text>
+            <text x="250" y="316" fill="#cc0000">refused if PQC_ONLY=1</text>
+          </g>
+          <!-- container -->
+          <rect x="510" y="20" width="340" height="290" rx="10" fill="#151515"/>
+          <text x="530" y="50" font-size="15" font-weight="700" fill="#fff">pqc-app container</text>
+          <text x="530" y="70" font-size="12" fill="#d2d2d2">ubi10/nginx-126 &middot; rootless podman &middot; :10443</text>
+          <rect x="530" y="88" width="300" height="56" rx="6" fill="#1f1f1f" stroke="#3c3f42"/>
+          <text x="545" y="111" font-size="13" font-weight="700" fill="#fff">nginx 1.26 + OpenSSL 3.5</text>
+          <text x="545" y="131" font-size="11.5" fill="#73d16b">crypto-policies DEFAULT (from the image)</text>
+          <rect x="530" y="154" width="145" height="56" rx="6" fill="#1f1f1f" stroke="#3e8635"/>
+          <text x="545" y="177" font-size="12.5" font-weight="700" fill="#73d16b">ML-DSA-65 cert</text>
+          <text x="545" y="196" font-size="11" fill="#d2d2d2">ML-DSA-87 root CA</text>
+          <rect x="685" y="154" width="145" height="56" rx="6" fill="#1f1f1f" stroke="#6a6e73"/>
+          <text x="700" y="177" font-size="12.5" font-weight="700" fill="#fff">ECDSA P-256 cert</text>
+          <text x="700" y="196" font-size="11" fill="#d2d2d2">for browsers</text>
+          <rect x="530" y="220" width="300" height="72" rx="6" fill="#1f1f1f" stroke="#3c3f42"/>
+          <text x="545" y="243" font-size="12.5" font-weight="700" fill="#fff">"Quantum-Safe Check" page</text>
+          <text x="545" y="262" font-size="11" fill="#d2d2d2">shows each visitor's negotiated group</text>
+          <text x="545" y="280" font-size="11" fill="#d2d2d2" font-family="Red Hat Mono, monospace">GET /api/tls &rarr; JSON</text>
+        </svg>
+              <div class="note">The app contains <strong>no cryptography code</strong>. It's a static page plus an nginx config. PQC comes from the UBI 10 base image: OpenSSL 3.5 and the image's own <code>crypto-policies</code>. Rebuilding on a newer UBI picks up crypto updates.</div>
+              <div class="substep">
+                <h4><span>6a</span>Build and run the app</h4>
+              <p>A small Containerfile on top of the Red Hat UBI 10 nginx image. On first start, the entrypoint generates an ML-DSA chain and an ECDSA browser certificate.</p>
+              <div class="label">Containerfile</div>
+              <div class="cmd"><pre>FROM registry.access.redhat.com/ubi10/nginx-126
+USER 0
+RUN dnf -y install openssl &amp;&amp; dnf clean all &amp;&amp; \
+    mkdir -p /opt/app-root/pqc &amp;&amp; chown -R 1001:0 /opt/app-root/pqc
+COPY nginx-pqc.conf /opt/app-root/etc/nginx.d/pqc.conf
+COPY html/ /opt/app-root/src/
+COPY entrypoint.sh /usr/local/bin/pqc-entrypoint
+USER 1001
+EXPOSE 8443
+ENV PQC_ONLY=0 PQC_HOSTNAME=localhost
+CMD ["/usr/local/bin/pqc-entrypoint"]</pre></div>
+              <div class="label">Commands</div>
+              <div class="cmd"><pre>podman build -t pqc-app app/
+podman run -d --name pqc-app -p 10443:8443 pqc-app
+podman run --rm --entrypoint update-crypto-policies pqc-app --show</pre></div>
+              <div class="label">Output</div>
+              <div class="out"><pre>pqc-app: generated ML-DSA chain + ECDSA browser certificate
+pqc-app: following crypto-policies (DEFAULT)
+DEFAULT</pre></div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> developers write no crypto code. Building on UBI gives them the same quantum-safe defaults as the RHEL host.</div></div>
+                          </div>
+              <div class="substep">
+                <h4><span>6b</span>One server, the right certificate for every client</h4>
+              <p>nginx has two certificates configured, and OpenSSL picks one per connection based on the signature algorithms the client offers. Browsers can't verify ML-DSA certificates yet, but they <em>do</em> support hybrid ML-KEM, so their traffic is still protected against harvest-now-decrypt-later.</p>
+              <div class="label">nginx-pqc.conf (excerpt)</div>
+              <div class="cmd"><pre>ssl_certificate      /opt/app-root/pqc/mldsa.crt;   <span># PQ-capable clients</span>
+ssl_certificate_key  /opt/app-root/pqc/mldsa.key;
+ssl_certificate      /opt/app-root/pqc/ecdsa.crt;   <span># browsers</span>
+ssl_certificate_key  /opt/app-root/pqc/ecdsa.key;
+ssl_protocols        TLSv1.3;</pre></div>
+              <div class="label">Output</div>
+              <div class="out"><pre><span class="script"># RHEL 10 curl</span>
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / <span class="pq">X25519MLKEM768</span> / <span class="pq">id-ml-dsa-65</span>
+{"protocol":"TLSv1.3","group":"<span class="pq">X25519MLKEM768</span>","client_groups":"0x11ec:0x11eb:0x11ed:X25519:..."}
+
+<span class="script"># browser-like client (no ML-DSA)</span>
+Signature type: ecdsa_secp256r1_sha256
+Negotiated TLS1.3 group: <span class="pq">X25519MLKEM768</span>
+
+<span class="script"># curl inside a UBI 10 container</span>
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / <span class="pq">X25519MLKEM768</span> / <span class="pq">id-ml-dsa-65</span></pre></div>
+                          </div>
+              <div class="substep">
+                <h4><span>6c</span>Live audience check: open it in a browser</h4>
+              <p>Put <code>https://&lt;host&gt;:10443</code> on screen and let attendees open it on their phones and laptops. Each visitor sees which key exchange <em>their own</em> connection used: green for ML-KEM, red for classical.</p>
+              <div class="cmd"><pre>sudo firewall-cmd --add-port=10443/tcp     <span># if needed</span></pre></div>
+              <div class="label">Real browser result (Chrome, from a Mac, against the lab container)</div>
+              <img src="app-screenshot.png" alt="Quantum-Safe Check page in Chrome showing X25519MLKEM768" style="width:100%;max-width:640px;display:block;margin:0.5rem 0 1rem;border-radius:8px;border:1px solid var(--rh-gray-200)">
+              <div class="label">Output: macOS built-in curl (LibreSSL) against the app</div>
+              <div class="out"><pre>{"protocol":"TLSv1.3","cipher":"TLS_CHACHA20_POLY1305_SHA256","group":"<span class="bad">X25519</span>","client_groups":"X25519:prime256v1:secp384r1:secp521r1"}</pre></div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> the same server gives PQ to RHEL clients and modern browsers, and flags older TLS stacks as classical. Finding those clients is the inventory work every organization has to do.</div></div>
+                          </div>
+              <div class="substep">
+                <h4><span>6d</span>Enforce PQC with one environment variable</h4>
+              <p><code>PQC_ONLY=1</code> limits nginx to the hybrid groups. Clients that can't do ML-KEM are refused during the handshake.</p>
+              <div class="cmd"><pre>podman run -d --name pqc-app -p 10443:8443 -e PQC_ONLY=1 pqc-app
+curl --cacert ca.crt https://localhost:10443/api/tls
+curl -k --curves X25519 https://localhost:10443/; echo $?</pre></div>
+              <div class="label">Output</div>
+              <div class="out"><pre>pqc-app: PQC_ONLY=1 -&gt; classical key exchange is refused
+{"protocol":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","group":"<span class="pq">X25519MLKEM768</span>",...}
+<span class="bad">35</span>      <span class="script"># TLS handshake failed for the classical client</span></pre></div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> start hybrid, measure who is still classical (the page and <code>/api/tls</code> show it), then enforce PQ with config, not code.</div></div>
+                          </div>
+            </div>
+          </details>
+          <details class="numbered" id="uc7">
+            <summary>PQ front door for an app you cannot change <span class="script">07-pq-front-door.sh</span></summary>
+            <div class="step-body">
+              <dl class="uc-meta">
+                <dt>Shows</dt><dd>A legacy app that speaks only TLS 1.2 with classical key exchange, put behind an nginx reverse proxy on UBI 10 that accepts only hybrid ML-KEM.</dd>
+                <dt>Why it matters</dt><dd>Legacy and vendor apps get quantum-safe exposure now, without waiting for the app owner or the vendor.</dd>
+                <dt>Run</dt><dd><code>./07-pq-front-door.sh</code> &nbsp;(port: <code>FRONT_PORT</code>, default 11443)</dd>
+              </dl>
+<div class="label">Configuration (frontdoor/)</div>
+              <div class="cmd"><pre><span># legacy-app.conf: the app you cannot change</span>
+ssl_protocols   TLSv1.2;
+ssl_ecdh_curve  X25519:prime256v1;
+
+<span># front-door.conf: PQ-only towards clients, proxy to the app on a private network</span>
+ssl_protocols   TLSv1.3;
+ssl_ecdh_curve  X25519MLKEM768:SecP256r1MLKEM768:SecP384r1MLKEM1024;
+proxy_pass      https://pqc-legacy-app:9443;</pre></div>
+              <div class="label">Commands</div>
+              <div class="cmd"><pre><span># 1. The legacy app, seen from inside the network</span>
+openssl s_client -connect pqc-legacy-app:9443 -brief
+
+<span># 2. A RHEL 10 client through the front door</span>
+curl -v --cacert front.crt https://localhost:11443/
+
+<span># 3. A classical-only client at the front door</span>
+curl --cacert front.crt --curves X25519 https://localhost:11443/</pre></div>
+              <div class="label">Output</div>
+              <div class="out"><pre><span class="script"># 1. legacy app</span>
+Protocol version: TLSv1.2
+Peer Temp Key: <span class="bad">X25519</span>, 253 bits
+
+<span class="script"># 2. through the front door</span>
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / <span class="pq">X25519MLKEM768</span> / id-ecPublicKey
+&lt; X-Front-Door-KEX: <span class="pq">X25519MLKEM768</span>
+Hello from the legacy app: TLS 1.2, classical crypto, code unchanged.
+
+<span class="script"># 3. classical client</span>
+curl exit code: <span class="bad">35</span> (35 = TLS handshake failed)</pre></div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> the leg that can be recorded on the internet becomes quantum-safe today. The internal leg stays classical, so keep it on a trusted segment and leave the app on the backlog. The same pattern applies to load balancers and API gateways.</div></div>
+            </div>
+          </details>
+          <h3 class="phase-h"><span>Phase 3</span>Enforce<em>Make it policy, fleet-wide</em></h3>
+          <details class="numbered" id="uc8">
+            <summary>Fleet-wide PQ policy with Ansible <span class="script">08-fleet-policy.sh</span></summary>
+            <div class="step-body">
+              <dl class="uc-meta">
+                <dt>Shows</dt><dd>A custom <code>PQ-ONLY</code> crypto subpolicy rolled out to the <code>internet_facing</code> inventory group with the <code>rhel-system-roles.crypto_policies</code> role, verified, then rolled back.</dd>
+                <dt>Why it matters</dt><dd>Enforcement is a reviewed, repeatable and reversible change, scoped by risk, not a server-by-server project.</dd>
+                <dt>Run</dt><dd><code>./08-fleet-policy.sh</code></dd>
+              </dl>
+<div class="label">The subpolicy (fleet/PQ-ONLY.pmod)</div>
+              <div class="cmd"><pre><span># remove classical groups, keep only hybrid ML-KEM key exchange</span>
+group = -X25519 -SECP256R1 -X448 -SECP521R1 -SECP384R1 -FFDHE-*
+key_exchange = KEM-ECDH</pre></div>
+              <div class="label">The playbook (fleet/pq-only.yml)</div>
+              <div class="cmd"><pre>- name: Enforce hybrid ML-KEM key exchange
+  hosts: internet_facing
+  vars:
+    crypto_policies_policy: DEFAULT:PQ-ONLY
+  pre_tasks:
+    - name: Ship the PQ-ONLY subpolicy
+      ansible.builtin.copy:
+        src: PQ-ONLY.pmod
+        dest: /etc/crypto-policies/policies/modules/PQ-ONLY.pmod
+  roles:
+    - rhel-system-roles.crypto_policies</pre></div>
+              <div class="label">Commands</div>
+              <div class="cmd"><pre><span># 1. Roll out</span>
+ansible-playbook -i fleet/inventory.ini fleet/pq-only.yml
+
+<span># 2. Roll back (same role, crypto_policies_policy: DEFAULT)</span>
+ansible-playbook -i fleet/inventory.ini fleet/revert.yml</pre></div>
+              <div class="label">Output</div>
+              <div class="out"><pre><span class="script"># before</span>
+HOST       GROUP             POLICY           DEFAULT CLIENT           CLASSICAL CLIENT
+web01      internet_facing   DEFAULT          <span class="pq">X25519MLKEM768</span>           <span class="bad">accepted</span>
+api01      internet_facing   DEFAULT          <span class="pq">X25519MLKEM768</span>           <span class="bad">accepted</span>
+legacy01   internal          DEFAULT:NO-PQ    X25519                   <span class="bad">accepted</span>
+
+<span class="script"># after the playbook</span>
+web01                      : ok=24   changed=2    unreachable=0    failed=0
+api01                      : ok=24   changed=2    unreachable=0    failed=0
+web01      internet_facing   DEFAULT:PQ-ONLY  <span class="pq">X25519MLKEM768</span>           <span class="pq">refused</span>
+api01      internet_facing   DEFAULT:PQ-ONLY  <span class="pq">X25519MLKEM768</span>           <span class="pq">refused</span>
+legacy01   internal          DEFAULT:NO-PQ    X25519                   <span class="bad">accepted</span>
+
+<span class="script"># the same subpolicy restricts SSH</span>
+KexAlgorithms <span class="pq">mlkem768x25519-sha256,mlkem768nistp256-sha256,mlkem1024nistp384-sha384</span></pre></div>
+              <div class="note">The fleet is simulated with UBI 10 containers through Ansible's podman connection (<code>ansible-collection-containers-podman</code>, from EPEL). For real servers, remove the <code>ansible_connection</code> line from the inventory and the playbook runs over SSH unchanged.</div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> one subpolicy and one role enforce PQ for TLS <em>and</em> SSH on every host in a group, and rolling back is the same command. Before enforcing on SSH, check that admin clients support ML-KEM (OpenSSH 9.9+), or keep a break-glass path.</div></div>
+            </div>
+          </details>
+          <h3 class="phase-h"><span>Phase 4</span>Trust<em>Migrate signatures and PKI</em></h3>
+          <details class="numbered" id="uc9">
+            <summary>A fully post-quantum PKI <span class="script">09-pq-pki.sh</span></summary>
+            <div class="step-body">
+              <dl class="uc-meta">
+                <dt>Shows</dt><dd>An ML-DSA-87 root CA issuing an ML-DSA-65 TLS certificate for <code>localhost</code>. Use case 4 reuses these certificates.</dd>
+                <dt>Why it matters</dt><dd>Your internal CA can issue post-quantum certificates with existing tools, so PKI migration can be tested now.</dd>
+                <dt>Run</dt><dd><code>./09-pq-pki.sh</code></dd>
+              </dl>
+<div class="label">Commands</div>
+              <div class="cmd"><pre><span># 1. Root CA: ML-DSA-87 key and a self-signed certificate</span>
+openssl genpkey -algorithm ML-DSA-87 -out ca.key
+openssl req -x509 -new -key ca.key -subj "/CN=PQC Demo Root CA" -days 3650 \
+    -addext "basicConstraints=critical,CA:TRUE" -out ca.crt
+
+<span># 2. Server: ML-DSA-65 key and a certificate request</span>
+openssl genpkey -algorithm ML-DSA-65 -out server.key
+openssl req -new -key server.key -subj "/CN=localhost" -out server.csr
+
+<span># 3. The CA signs the request</span>
+openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -extfile server.ext -out server.crt
+
+<span># 4. Verify the chain</span>
+openssl verify -CAfile ca.crt server.crt</pre></div>
+              <div class="label">Output</div>
+              <div class="out"><pre>    Public Key Algorithm: <span class="pq">ML-DSA-65</span>      <span class="script"># server key</span>
+    Signature Algorithm: <span class="pq">ML-DSA-87</span>       <span class="script"># signed by the CA</span>
+server.crt: <span class="pq">OK</span>
+Certificate sizes: CA=10259 B  server=9431 B  (ECDSA P-256 cert ~700 B)</pre></div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> the PKI workflow is unchanged; only the algorithm name differs. Budget for certificates more than 10&times; larger.</div></div>
+            </div>
+          </details>
+          <details class="numbered" id="uc10">
+            <summary>Post-quantum signatures: ML-DSA &amp; SLH-DSA <span class="script">10-signing.sh</span></summary>
+            <div class="step-body">
+              <dl class="uc-meta">
+                <dt>Shows</dt><dd>Signing a release file with ML-DSA-65, verifying it, and catching a tampered copy. The script also prints a size table for 8 algorithms.</dd>
+                <dt>Why it matters</dt><dd>Software and firmware signing can move to quantum-safe algorithms, protecting the supply chain.</dd>
+                <dt>Run</dt><dd><code>./10-signing.sh</code></dd>
+              </dl>
+<div class="label">Commands</div>
+              <div class="cmd"><pre><span># 1. Create a signing key pair</span>
+openssl genpkey -algorithm ML-DSA-65 -out signer.key
+openssl pkey -in signer.key -pubout -out signer.pub
+
+<span># 2. Sign the file, then verify the signature</span>
+openssl pkeyutl -sign   -rawin -inkey signer.key        -in artifact.txt -out artifact.sig
+openssl pkeyutl -verify -rawin -pubin -inkey signer.pub -in artifact.txt -sigfile artifact.sig
+
+<span># 3. Tamper with the file and verify again</span>
+echo "malicious change" &gt;&gt; artifact.txt
+openssl pkeyutl -verify -rawin -pubin -inkey signer.pub -in artifact.txt -sigfile artifact.sig</pre></div>
+              <div class="label">Output</div>
+              <div class="out"><pre><span class="pq">Signature Verified Successfully</span>     <span class="script"># 2. original file</span>
+<span class="bad">Signature Verification Failure</span>      <span class="script"># 3. tampered file</span></pre></div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> you can sign software, firmware and documents quantum-safely today, with the same openssl commands. Use ML-DSA for general purposes. Hash-based SLH-DSA suits long-lived roots and firmware (see the <a href="#numbers">sizes</a>).</div></div>
+            </div>
+          </details>
+          <h3 class="phase-h"><span>Phase 5</span>Operate<em>Avoid surprises in production</em></h3>
+          <details class="numbered" id="uc11">
+            <summary>On the wire: hybrid vs classical handshake <span class="script">11-wire-capture.sh &middot; root</span></summary>
+            <div class="step-body">
+              <dl class="uc-meta">
+                <dt>Shows</dt><dd>How much bigger a hybrid TLS ClientHello is than a classical one, captured with tcpdump and decoded with tshark.</dd>
+                <dt>Why it matters</dt><dd>Network gear is the main interoperability risk: test it before enforcing.</dd>
+                <dt>Run</dt><dd><code>sudo -E ./11-wire-capture.sh</code></dd>
+              </dl>
+<div class="label">Commands</div>
+              <div class="cmd"><pre><span># 1. Capture loopback traffic on the TLS port</span>
+tcpdump -i lo -w tls.pcap "tcp port 4433" &amp;
+
+<span># 2. One hybrid and one classical handshake</span>
+openssl s_client -connect localhost:4433 -CAfile ca.crt
+openssl s_client -connect localhost:4433 -CAfile ca.crt -groups X25519
+
+<span># 3. Decode each ClientHello: length, key-share groups, key-share sizes</span>
+tshark -r tls.pcap -Y 'tls.handshake.type==1' -T fields \
+    -e frame.number -e tls.handshake.length \
+    -e tls.handshake.extensions_key_share_group \
+    -e tls.handshake.extensions_key_share_key_exchange_length</pre></div>
+<div class="label">Output</div>
+              <div class="out"><pre>frame  handshake.length  key_share_group  key_exchange_length
+4      <span class="pq">1512</span>              4588,29          <span class="pq">1216</span>,32      <span class="script"># hybrid  (4588 = 0x11ec = X25519MLKEM768)</span>
+23     268               29               32           <span class="script"># classical (29 = X25519)</span></pre></div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> the ClientHello grows from 268 to 1,512 bytes. Before enforcing PQ, test firewalls, load balancers and IDS with large (and split) ClientHellos.</div></div>
+            </div>
+          </details>
+          <details class="numbered" id="uc12">
+            <summary>Performance <span class="script">12-performance.sh</span></summary>
+            <div class="step-body">
+              <dl class="uc-meta">
+                <dt>Shows</dt><dd>ML-KEM and ML-DSA benchmarked against classical algorithms with <code>openssl speed</code>.</dd>
+                <dt>Why it matters</dt><dd>No hardware refresh is needed for performance. Plan for bandwidth instead.</dd>
+                <dt>Run</dt><dd><code>./12-performance.sh</code> &nbsp;(longer runs: <code>SPEED_SECS=5</code>)</dd>
+              </dl>
+<div class="label">Commands</div>
+              <div class="cmd"><pre><span># 1. Key exchange: ML-KEM vs X25519 and ECDH P-256</span>
+openssl speed ML-KEM-768 ecdhx25519 ecdhp256
+
+<span># 2. Signatures: ML-DSA vs ECDSA, Ed25519 and RSA-3072</span>
+openssl speed ML-DSA-65 ecdsap256 ed25519 rsa3072</pre></div>
+              <div class="label">Output (summary; full table in <a href="#numbers">The Numbers</a>)</div>
+              <div class="out"><pre>X25519 key agreement   20,490 ops/s
+ML-KEM-768 encaps      <span class="pq">22,004</span> ops/s
+RSA-3072 sign             338 ops/s
+ML-DSA-65 sign            <span class="pq">719</span> ops/s</pre></div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> PQC isn't slow. ML-KEM keeps pace with X25519, and ML-DSA signs about 2&times; faster than RSA-3072. The real cost is bandwidth.</div></div>
+            </div>
+          </details>
+          <h3 class="phase-h"><span>Appendix</span>Under the hood<em>Background for technical audiences</em></h3>
+          <details class="numbered" id="uc13">
+            <summary>ML-KEM key encapsulation (FIPS 203) <span class="script">13-ml-kem.sh</span></summary>
+            <div class="step-body">
+              <dl class="uc-meta">
+                <dt>Shows</dt><dd>Alice and Bob agree on a shared secret with ML-KEM-768, the post-quantum replacement for RSA/ECDH key exchange.</dd>
+                <dt>Why it matters</dt><dd>The building block behind every post-quantum key exchange in the other use cases.</dd>
+                <dt>Run</dt><dd><code>./13-ml-kem.sh</code></dd>
+              </dl>
+<div class="label">Commands</div>
+              <div class="cmd"><pre><span># 1. Alice creates a key pair and publishes the public key</span>
+openssl genpkey -algorithm ML-KEM-768 -out alice.key
+openssl pkey -in alice.key -pubout -out alice.pub
+
+<span># 2. Bob encapsulates: he gets a secret, plus a ciphertext to send to Alice</span>
+openssl pkeyutl -encap -pubin -inkey alice.pub -out ciphertext.bin -secret bob_secret.bin
+
+<span># 3. Alice decapsulates the ciphertext with her private key</span>
+openssl pkeyutl -decap -inkey alice.key -in ciphertext.bin -secret alice_secret.bin
+
+<span># 4. Compare the two secrets</span>
+xxd -p -c 64 bob_secret.bin; xxd -p -c 64 alice_secret.bin</pre></div>
+              <div class="label">Output</div>
+              <div class="out"><pre>cd7d21bee2a8b40ca212b34e0680a42ecb8c3942ed5bfdd7fd12cd203dd91e7e   <span class="script"># Bob</span>
+cd7d21bee2a8b40ca212b34e0680a42ecb8c3942ed5bfdd7fd12cd203dd91e7e   <span class="script"># Alice</span>
+<span class="pq">✔ Shared secrets match</span>
+public key 1184 B (raw) &middot; ciphertext 1088 B &middot; shared secret 32 B</pre></div>
+              <div class="takeaway"><div><strong>Takeaway:</strong> both sides get the same secret, and it never crosses the wire. The cost is size: the public key is 1,184 bytes, versus 32 for X25519.</div></div>
+            </div>
+          </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ Benefits ═══════ -->
+  <section class="section" id="takeaways">
+    <div class="container">
+      <h2 class="section-title">Benefits</h2>
+      <p class="section-subtitle">What the use cases prove, grouped by outcome. The numbers link to the use cases.</p>
+      <div class="benefits">
+        <div class="benefit"><h3>Protection today against tomorrow's attacks</h3><p>Hybrid ML-KEM is negotiated by default for TLS, SSH and containers, closing the harvest-now-decrypt-later window for data in transit.</p><div class="benefit-ucs"><a href="#uc1">1</a><a href="#uc4">4</a><a href="#uc5">5</a><a href="#uc6">6</a></div></div>
+        <div class="benefit"><h3>No flag day, no code changes</h3><p>Legacy peers keep working, applications and containers inherit the system policy, and apps that can't change go behind a front door.</p><div class="benefit-ucs"><a href="#uc4">4</a><a href="#uc6">6</a><a href="#uc7">7</a></div></div>
+        <div class="benefit"><h3>Measurable progress</h3><p>Endpoint scans and per-request telemetry turn post-quantum readiness into a number you can report and track over time.</p><div class="benefit-ucs"><a href="#uc2">2</a><a href="#uc3">3</a></div></div>
+        <div class="benefit"><h3>Enforcement as code</h3><p>One reviewed subpolicy, applied by risk tier with Ansible, and rolled back with the same command. No server-by-server project.</p><div class="benefit-ucs"><a href="#uc6">6</a><a href="#uc8">8</a></div></div>
+        <div class="benefit"><h3>Standards-based trust</h3><p>NIST FIPS 203, 204 and 205 algorithms in the tools you already use for key exchange, PKI and code signing.</p><div class="benefit-ucs"><a href="#uc9">9</a><a href="#uc10">10</a><a href="#uc13">13</a></div></div>
+        <div class="benefit"><h3>No surprises in production</h3><p>Performance is on par with classical crypto. The real cost is bandwidth, and network gear can be tested before enforcing.</p><div class="benefit-ucs"><a href="#uc11">11</a><a href="#uc12">12</a></div></div>
+      </div>
+      <h3 class="tk-h" style="margin-top:2rem">Migration checklist</h3>
+      <ol class="checklist">
+        <li><strong>Inventory</strong> endpoints and clients (scanner + telemetry). Set a baseline percentage.</li>
+        <li><strong>Prioritize</strong> long-lived confidential data and internet-facing services: those are the harvest targets.</li>
+        <li><strong>Protect</strong> with hybrid key exchange (default on RHEL 10). Put front doors in front of what can't change.</li>
+        <li><strong>Test middleboxes</strong> (firewalls, load balancers, IDS) with large ClientHellos.</li>
+        <li><strong>Enforce</strong> PQ-only by risk tier with System Roles, after telemetry shows clients are ready.</li>
+        <li><strong>Plan PKI and signing</strong>: pilot an ML-DSA CA and code signing, and track vendor support.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ═══════ Numbers ═══════ -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">The Numbers</h2>
+      <p class="section-subtitle">Measured on the RHEL 10.3 lab VM (x86-64-v3, OpenSSL 3.5.9). Single core, indicative only.</p>
+      <div class="two-col">
+        <div>
+          <h3>Sizes (bytes)</h3>
+          <table class="shared-table">
+            <thead><tr><th>Algorithm</th><th class="num">Public key*</th><th class="num">Signature</th></tr></thead>
+            <tbody>
+              <tr><td>RSA-3072</td><td class="num">422</td><td class="num">384</td></tr>
+              <tr><td>ECDSA P-256</td><td class="num">91</td><td class="num">71</td></tr>
+              <tr><td>Ed25519</td><td class="num">44</td><td class="num">64</td></tr>
+              <tr class="pqrow"><td>ML-DSA-44</td><td class="num">1,334</td><td class="num">2,420</td></tr>
+              <tr class="pqrow"><td>ML-DSA-65</td><td class="num">1,974</td><td class="num">3,309</td></tr>
+              <tr class="pqrow"><td>ML-DSA-87</td><td class="num">2,614</td><td class="num">4,627</td></tr>
+              <tr class="pqrow"><td>SLH-DSA-SHA2-128s</td><td class="num">50</td><td class="num">7,856</td></tr>
+              <tr class="pqrow"><td>SLH-DSA-SHA2-128f</td><td class="num">50</td><td class="num">17,088</td></tr>
+            </tbody>
+          </table>
+          <p style="font-size:0.8rem;color:var(--rh-gray-400);margin-top:0.5rem">* DER SubjectPublicKeyInfo, including encoding overhead.</p>
+        </div>
+        <div>
+          <h3>Speed (operations / second)</h3>
+          <table class="shared-table">
+            <thead><tr><th>Operation</th><th class="num">ops/s</th></tr></thead>
+            <tbody>
+              <tr><td>X25519 key agreement</td><td class="num">20,490</td></tr>
+              <tr><td>ECDH P-256</td><td class="num">14,119</td></tr>
+              <tr class="pqrow"><td>ML-KEM-768 encaps</td><td class="num">22,004</td></tr>
+              <tr class="pqrow"><td>ML-KEM-768 decaps</td><td class="num">14,351</td></tr>
+              <tr><td>RSA-3072 sign</td><td class="num">338</td></tr>
+              <tr><td>ECDSA P-256 sign</td><td class="num">31,922</td></tr>
+              <tr class="pqrow"><td>ML-DSA-65 sign</td><td class="num">719</td></tr>
+              <tr class="pqrow"><td>ML-DSA-65 verify</td><td class="num">3,854</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ Repo layout ═══════ -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">What's in the Repository</h2>
+      <p class="section-subtitle">Shell scripts, a container app, and Ansible content. Nothing outside RHEL repositories except the optional EPEL collection.</p>
+      <table class="shared-table">
+        <thead><tr><th>Path</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>run-all.sh</code></td><td>Runs use cases 1&ndash;10, 12 and 13 in order (11 needs root, so it runs separately)</td></tr>
+          <tr><td><code>lib.sh</code></td><td>Shared helpers: colored output, pauses, port checks, fleet and app setup</td></tr>
+          <tr><td><code>01-inventory.sh</code> &hellip; <code>13-ml-kem.sh</code></td><td>One script per use case, numbered in migration order</td></tr>
+          <tr><td><code>scan-targets.txt</code></td><td>Endpoints for the scanner: replace with your own</td></tr>
+          <tr><td><code>fleet/</code></td><td>Simulated fleet image, <code>PQ-ONLY</code> subpolicy, Ansible inventory and playbooks</td></tr>
+          <tr><td><code>frontdoor/</code></td><td>nginx configs for the legacy app and the PQ front door</td></tr>
+          <tr><td><code>app/</code></td><td>"Quantum-Safe Check" app: Containerfile, nginx config (dual certificates, telemetry log), entrypoint, page</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin-top:2rem">
+        <strong>Caveats.</strong> Written for RHEL 10.1+ (on 10.0, PQC was a Technology Preview via <code>oqsprovider</code> and the <code>TEST-PQ</code> subpolicy). Demo results were captured in non-FIPS mode; check the RHEL 10.3 release notes for the algorithms allowed in FIPS mode. Containers use the crypto policy shipped in the <em>image</em>, not the host's.
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      This project is provided as-is for testing and demonstration purposes only. It is not officially supported.
+      The author assumes no responsibility or liability for any issues arising from its use.
+      <br><a href="index.html" style="color:var(--rh-gray-200)">Main site</a>
+    </div>
+  </footer>
+
+  <script>
+    // Open the use case targeted by a card click or a #ucN link
+    function openFromHash() {
+      var el = location.hash && document.querySelector(location.hash);
+      if (el && el.tagName === 'DETAILS') { el.open = true; el.scrollIntoView({ behavior: 'smooth' }); }
+    }
+    window.addEventListener('hashchange', openFromHash);
+    openFromHash();
+  </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Enforce post-quantum key exchange on internet-facing hosts with the RHEL System Role.
+- name: Enforce hybrid ML-KEM key exchange
+  hosts: internet_facing
+  vars:
+    crypto_policies_policy: DEFAULT:PQ-ONLY
+  pre_tasks:
+    - name: Ship the PQ-ONLY subpolicy
+      ansible.builtin.copy:
+        src: PQ-ONLY.pmod
+        dest: /etc/crypto-policies/policies/modules/PQ-ONLY.pmod
+        mode: "0644"
+  roles:
+    - rhel-system-roles.crypto_policies
+  post_tasks:
+    - name: Restart the TLS service so it loads the new policy
+      ansible.builtin.shell: kill "$(cat /run/pqc-service.pid)"
+      changed_when: true

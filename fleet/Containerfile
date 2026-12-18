@@ -1,0 +1,10 @@
+# A simulated RHEL 10 server for the fleet demos: UBI 10 + OpenSSL running a TLS service.
+# The service follows the container's system crypto policy, like any RHEL application.
+FROM registry.access.redhat.com/ubi10/ubi
+RUN dnf -y install openssl && dnf clean all
+COPY service.sh /usr/local/bin/pqc-service
+RUN chmod 755 /usr/local/bin/pqc-service
+EXPOSE 4433
+# POLICY: optional crypto policy to apply at first start (e.g. DEFAULT:NO-PQ to simulate a legacy server)
+ENV POLICY=""
+CMD ["/usr/local/bin/pqc-service"]

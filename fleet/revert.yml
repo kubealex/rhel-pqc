@@ -1,0 +1,11 @@
+# Roll back to the DEFAULT policy (hybrid preferred, classical allowed).
+- name: Revert to DEFAULT
+  hosts: internet_facing
+  vars:
+    crypto_policies_policy: DEFAULT
+  roles:
+    - rhel-system-roles.crypto_policies
+  post_tasks:
+    - name: Restart the TLS service so it loads the new policy
+      ansible.builtin.shell: kill "$(cat /run/pqc-service.pid)"
+      changed_when: true

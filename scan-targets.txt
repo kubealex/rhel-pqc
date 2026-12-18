@@ -1,0 +1,9 @@
+# Endpoints for 02-endpoint-scan.sh: one per line, "label  host:port" (TLS) or "label  ssh://host[:port]".
+# Replace with your own servers: load balancers, API gateways, internal services, bastions...
+web01        localhost:4501
+api01        localhost:4502
+legacy01     localhost:4503
+pqc-app      localhost:10443
+bastion      ssh://localhost
+www.google.com      www.google.com:443
+www.cloudflare.com  www.cloudflare.com:443

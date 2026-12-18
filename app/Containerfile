@@ -1,0 +1,19 @@
+# Quantum-Safe Check: a tiny nginx app on UBI 10 that shows each visitor
+# which TLS key exchange their connection negotiated.
+# PQC comes from the image itself: OpenSSL 3.5 + crypto-policies DEFAULT.
+FROM registry.access.redhat.com/ubi10/nginx-126
+
+USER 0
+RUN dnf -y install openssl && dnf clean all && \
+    mkdir -p /opt/app-root/pqc && chown -R 1001:0 /opt/app-root/pqc && chmod -R g+rwX /opt/app-root/pqc
+
+COPY nginx-pqc.conf /opt/app-root/etc/nginx.d/pqc.conf
+COPY html/ /opt/app-root/src/
+COPY entrypoint.sh /usr/local/bin/pqc-entrypoint
+RUN chmod 755 /usr/local/bin/pqc-entrypoint
+
+USER 1001
+EXPOSE 8443
+# PQC_ONLY=1 -> refuse clients that cannot do hybrid ML-KEM key exchange
+ENV PQC_ONLY=0 PQC_HOSTNAME=localhost
+CMD ["/usr/local/bin/pqc-entrypoint"]

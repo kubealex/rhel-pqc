@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quantum-Safe Check</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Red Hat Display',system-ui,sans-serif;background:#151515;color:#f0f0f0;min-height:100vh;
+         display:flex;align-items:center;justify-content:center;padding:2rem}
+    .card{max-width:720px;width:100%;background:#1f1f1f;border:1px solid #3c3f42;border-radius:12px;overflow:hidden}
+    .status{padding:2.5rem 2rem;text-align:center}
+    .status.safe{background:linear-gradient(135deg,#1e4f18,#3e8635)}
+    .status.unsafe{background:linear-gradient(135deg,#7d1007,#c9190b)}
+    .status .icon{font-size:3.5rem;line-height:1}
+    .status h1{font-size:2rem;font-weight:900;margin:.75rem 0 .35rem}
+    .status p{opacity:.9}
+    table{width:100%;border-collapse:collapse}
+    td{padding:.85rem 2rem;border-top:1px solid #2c2c2c;font-size:.95rem;vertical-align:top}
+    td:first-child{color:#8a8d90;width:38%}
+    code{font-family:'Red Hat Mono',ui-monospace,monospace;color:#fff;word-break:break-all}
+    .hl{color:#73c5c5;font-weight:700}
+    footer{padding:1rem 2rem;font-size:.8rem;color:#6a6e73;border-top:1px solid #2c2c2c}
+  </style>
+</head>
+<body>
+  <div class="card">
+<!--# if expr="$pq_group = /MLKEM/" -->
+    <div class="status safe">
+      <div class="icon">&#128737;</div>
+      <h1>Quantum-safe connection</h1>
+      <p>Your session key was agreed with post-quantum <strong>ML-KEM</strong>. Recorded traffic stays protected from future quantum computers.</p>
+    </div>
+<!--# else -->
+    <div class="status unsafe">
+      <div class="icon">&#9888;</div>
+      <h1>Classical connection</h1>
+      <p>Your client did not negotiate ML-KEM. This traffic could be recorded today and decrypted by a future quantum computer.</p>
+    </div>
+<!--# endif -->
+    <table>
+      <tr><td>Key exchange group</td><td><code class="hl"><!--# echo var="pq_group" default="unknown" --></code></td></tr>
+      <tr><td>Protocol / cipher</td><td><code><!--# echo var="ssl_protocol" --> / <!--# echo var="ssl_cipher" --></code></td></tr>
+      <tr><td>Groups your client offered</td><td><code id="offered"><!--# echo var="ssl_curves" default="n/a" --></code></td></tr>
+      <tr><td>Your client</td><td><code><!--# echo var="http_user_agent" default="n/a" --></code></td></tr>
+    </table>
+    <footer>Served by nginx on a Red Hat UBI 10 container &middot; OpenSSL 3.5 &middot; crypto-policies DEFAULT &middot; JSON: <code>/api/tls</code></footer>
+  </div>
+  <script>
+    // Translate IANA codes of PQC groups into names, highlight them
+    var names = {0x11ec:"X25519MLKEM768", 0x11eb:"SecP256r1MLKEM768", 0x11ed:"SecP384r1MLKEM1024",
+                 0x0200:"MLKEM512", 0x0201:"MLKEM768", 0x0202:"MLKEM1024"};
+    var el = document.getElementById("offered");
+    el.innerHTML = el.textContent.split(":").map(function (g) {
+      var n = (/^0x/i.test(g) && names[parseInt(g, 16)]) || g;
+      if (/^0x([0-9a-f])a\1a$/i.test(g)) n = "GREASE";   // random placeholder sent by browsers
+      return /MLKEM/.test(n) ? '<span class="hl">' + n + '</span>' : n;
+    }).join(" &middot; ");
+  </script>
+</body>
+</html>
